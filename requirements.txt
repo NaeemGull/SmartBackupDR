@@ -1,0 +1,7 @@
+Flask
+APScheduler
+Werkzeug
+boto3
+python-dotenv
+Flask-WTF
+Flask-Limiter

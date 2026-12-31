@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Backup Jobs - Smart Backup & DR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #1e3a8a; color: #fff; padding: 14px 24px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+        .container { padding: 24px; max-width: 1200px; margin: 0 auto; }
+        .card { background: #fff; padding: 20px; border-radius: 8px;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        h2 { margin-top: 0; color: #1f2937; font-size: 18px; }
+        label { display: block; margin: 12px 0 4px; font-size: 14px; color: #374151; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #d1d5db;
+                        border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        button { padding: 8px 14px; background: #2563eb; color: #fff;
+                 border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #9ca3af; cursor: not-allowed; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-secondary { background: #6b7280; }
+        .btn-secondary:hover { background: #4b5563; }
+        .btn-warning { background: #d97706; }
+        .btn-warning:hover { background: #b45309; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e5e7eb;
+                 vertical-align: middle; }
+        th { background: #f9fafb; color: #374151; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .badge.Active { background: #dcfce7; color: #15803d; }
+        .badge.Inactive { background: #fee2e2; color: #b91c1c; }
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .actions form { display: inline; margin: 0; }
+        .flash { padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+        .flash.error { background: #fee2e2; color: #b91c1c; }
+        .flash.success { background: #dcfce7; color: #15803d; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 700px) { .form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header>
+    <strong>Smart Backup & DR System</strong>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('backup_jobs') }}">Jobs</a>
+        <a href="{{ url_for('backup_history') }}">History</a>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- Create Job Form -->
+    <div class="card">
+        <h2>Create New Backup Job</h2>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-row">
+                <div>
+                    <label for="job_name">Job Name</label>
+                    <input type="text" id="job_name" name="job_name" required>
+                </div>
+                <div>
+                    <label for="source_path">Source Path</label>
+                    <input type="text" id="source_path" name="source_path" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label for="schedule">Schedule</label>
+                    <select id="schedule" name="schedule">
+                        <option value="Manual">Manual</option>
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="storage_type">Storage Type</label>
+                    <select id="storage_type" name="storage_type">
+                        <option value="local">Local</option>
+                        <option value="rustfs">RustFS (S3)</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" style="margin-top:14px;">Create Job</button>
+        </form>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="card">
+        <h2>Backup Jobs</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Job Name</th>
+                <th>Source Path</th>
+                <th>Schedule</th>
+                <th>Storage</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for job in jobs %}
+                <tr>
+                    <td>{{ job['id'] }}</td>
+                    <td>{{ job['job_name'] }}</td>
+                    <td>{{ job['source_path'] }}</td>
+                    <td>{{ job['schedule'] }}</td>
+                    <td>{{ job['storage_type'] }}</td>
+                    <td>
+                        <span class="badge {{ job['status'] }}">{{ job['status'] }}</span>
+                    </td>
+                    <td>
+                        <div class="actions">
+                            <!-- Run Backup -->
+                            <form method="POST"
+                                  action="{{ url_for('run_backup', job_id=job['id']) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit"
+                                        {% if job['status'] != 'Active' %}disabled{% endif %}>
+                                    Run
+                                </button>
+                            </form>
+
+                            <!-- Edit -->
+                            <a href="{{ url_for('edit_job', job_id=job['id']) }}">
+                                <button type="button" class="btn-secondary">Edit</button>
+                            </a>
+
+                            <!-- Pause / Resume -->
+                            <form method="POST"
+                                  action="{{ url_for('toggle_job', job_id=job['id']) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit"
+                                        class="{% if job['status'] == 'Active' %}btn-warning{% else %}btn-secondary{% endif %}">
+                                    {% if job['status'] == 'Active' %}Pause{% else %}Resume{% endif %}
+                                </button>
+                            </form>
+
+                            <!-- Delete -->
+                            <form method="POST"
+                                  action="{{ url_for('delete_job', job_id=job['id']) }}"
+                                  onsubmit="return confirm('Delete this job?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-danger">Delete</button>
+                            </form>
+
+                            <!-- Force Delete -->
+                            <form method="POST"
+                                  action="{{ url_for('force_delete_job', job_id=job['id']) }}"
+                                  onsubmit="return confirm('Force delete this job AND all its history? Cannot be undone.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-danger" style="background:#7f1d1d;">
+                                    Force Delete
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="7" style="text-align:center; color:#6b7280;">
+                        No jobs yet. Create one above.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

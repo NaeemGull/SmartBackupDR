@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Job - Smart Backup & DR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #1e3a8a; color: #fff; padding: 14px 24px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+        .container { padding: 24px; max-width: 600px; margin: 0 auto; }
+        .card { background: #fff; padding: 24px; border-radius: 8px;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #1f2937; }
+        label { display: block; margin: 14px 0 4px; font-size: 14px; color: #374151; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #d1d5db;
+                        border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        button { margin-top: 18px; padding: 10px 18px; background: #2563eb;
+                 color: #fff; border: none; border-radius: 4px; cursor: pointer;
+                 font-size: 14px; }
+        button:hover { background: #1d4ed8; }
+        .btn-secondary { background: #6b7280; margin-left: 8px; }
+        .flash { padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+        .flash.error { background: #fee2e2; color: #b91c1c; }
+        .flash.success { background: #dcfce7; color: #15803d; }
+    </style>
+</head>
+<body>
+<header>
+    <strong>Smart Backup & DR System</strong>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('backup_jobs') }}">Jobs</a>
+        <a href="{{ url_for('backup_history') }}">History</a>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2>Edit Backup Job</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="job_name">Job Name</label>
+            <input type="text" id="job_name" name="job_name"
+                   value="{{ job['job_name'] }}" required>
+
+            <label for="source_path">Source Path</label>
+            <input type="text" id="source_path" name="source_path"
+                   value="{{ job['source_path'] }}" required>
+
+            <label for="schedule">Schedule</label>
+            <select id="schedule" name="schedule">
+                <option value="Manual" {% if job['schedule'] == 'Manual' %}selected{% endif %}>Manual</option>
+                <option value="Daily" {% if job['schedule'] == 'Daily' %}selected{% endif %}>Daily</option>
+                <option value="Weekly" {% if job['schedule'] == 'Weekly' %}selected{% endif %}>Weekly</option>
+            </select>
+
+            <label for="storage_type">Storage Type</label>
+            <select id="storage_type" name="storage_type">
+                <option value="local" {% if job['storage_type'] == 'local' %}selected{% endif %}>Local</option>
+                <option value="rustfs" {% if job['storage_type'] == 'rustfs' %}selected{% endif %}>RustFS (S3)</option>
+            </select>
+
+            <button type="submit">Update Job</button>
+            <a href="{{ url_for('backup_jobs') }}">
+                <button type="button" class="btn-secondary">Cancel</button>
+            </a>
+        </form>
+    </div>
+</div>
+</body>
+</html>

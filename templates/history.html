@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Backup History - Smart Backup & DR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #1e3a8a; color: #fff; padding: 14px 24px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+        .container { padding: 24px; max-width: 1200px; margin: 0 auto; }
+        .card { background: #fff; padding: 20px; border-radius: 8px;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        h2 { margin-top: 0; color: #1f2937; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; color: #374151; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .badge.Success { background: #dcfce7; color: #15803d; }
+        .badge.Failed { background: #fee2e2; color: #b91c1c; }
+        .badge.Running { background: #fef9c3; color: #854d0e; }
+        .flash { padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+        .flash.error { background: #fee2e2; color: #b91c1c; }
+        .flash.success { background: #dcfce7; color: #15803d; }
+        button { padding: 6px 12px; background: #2563eb; color: #fff;
+                 border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        button:hover { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+<header>
+    <strong>Smart Backup & DR System</strong>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('backup_jobs') }}">Jobs</a>
+        <a href="{{ url_for('backup_history') }}">History</a>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="card">
+        <h2>Backup History</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Job ID</th>
+                <th>Backup File</th>
+                <th>Size (B)</th>
+                <th>Checksum</th>
+                <th>Status</th>
+                <th>Started At</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in history %}
+                <tr>
+                    <td>{{ row['id'] }}</td>
+                    <td>{{ row['job_id'] }}</td>
+                    <td>{{ row['backup_file'] or '-' }}</td>
+                    <td>{{ row['backup_size'] }}</td>
+                    <td>{{ row['checksum'][:12] ~ '...' if row['checksum'] else '-' }}</td>
+                    <td><span class="badge {{ row['status'] }}">{{ row['status'] }}</span></td>
+                    <td>{{ row['started_at'] }}</td>
+                    <td>
+                        {% if row['status'] == 'Success' %}
+                        <form method="POST"
+                              action="{{ url_for('restore', backup_id=row['id']) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit">Restore</button>
+                        </form>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" style="text-align:center; color:#6b7280;">No backups yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

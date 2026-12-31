@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Smart Backup & DR</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #1e3a8a; color: #fff; padding: 14px 24px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+        .container { padding: 24px; max-width: 1200px; margin: 0 auto; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                 gap: 16px; margin-bottom: 24px; }
+        .card { background: #fff; padding: 16px; border-radius: 8px;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .card h3 { margin: 0 0 6px; font-size: 13px; color: #6b7280; font-weight: 500; }
+        .card .value { font-size: 26px; font-weight: 700; color: #111827; }
+        .card.success .value { color: #15803d; }
+        .card.failed .value { color: #b91c1c; }
+        .section { background: #fff; padding: 18px; border-radius: 8px;
+                   box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        .section h2 { margin: 0 0 14px; font-size: 17px; color: #1f2937; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; color: #374151; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .badge.Success { background: #dcfce7; color: #15803d; }
+        .badge.Failed { background: #fee2e2; color: #b91c1c; }
+        .badge.Running { background: #fef9c3; color: #854d0e; }
+        .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 800px) { .charts { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header>
+    <strong>Smart Backup & DR System</strong>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('backup_jobs') }}">Jobs</a>
+        <a href="{{ url_for('backup_history') }}">History</a>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<div class="container">
+    <div class="cards">
+        <div class="card"><h3>Total Backups</h3><div class="value">{{ total }}</div></div>
+        <div class="card success"><h3>Successful</h3><div class="value">{{ successful }}</div></div>
+        <div class="card failed"><h3>Failed</h3><div class="value">{{ failed }}</div></div>
+        <div class="card"><h3>Active Jobs</h3><div class="value">{{ jobs }}</div></div>
+        <div class="card"><h3>Scheduled Jobs</h3><div class="value">{{ scheduled_jobs }}</div></div>
+        <div class="card"><h3>Local Storage (MB)</h3><div class="value">{{ storage_used }}</div></div>
+        <div class="card"><h3>S3 Files</h3><div class="value">{{ s3_count }}</div></div>
+        <div class="card"><h3>S3 Storage (MB)</h3><div class="value">{{ s3_size_mb }}</div></div>
+    </div>
+
+    <div class="section">
+        <h2>Backup Trend — Last 7 Days</h2>
+        <div class="charts">
+            <div><canvas id="trendChart"></canvas></div>
+            <div><canvas id="storageChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Recent Backups (Last 10)</h2>
+        <table>
+            <thead>
+            <tr><th>ID</th><th>Job</th><th>File</th><th>Size</th><th>Status</th><th>Started</th></tr>
+            </thead>
+            <tbody>
+            {% for row in history %}
+                <tr>
+                    <td>{{ row['id'] }}</td>
+                    <td>{{ row['job_name'] or '-' }}</td>
+                    <td>{{ row['backup_file'] or '-' }}</td>
+                    <td>{{ row['backup_size'] }} B</td>
+                    <td><span class="badge {{ row['status'] }}">{{ row['status'] }}</span></td>
+                    <td>{{ row['started_at'] }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">No backups yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Recent Restores (Last 5)</h2>
+        <table>
+            <thead>
+            <tr><th>ID</th><th>Backup</th><th>Restore Path</th><th>Status</th><th>Restored At</th></tr>
+            </thead>
+            <tbody>
+            {% for row in restore_history %}
+                <tr>
+                    <td>{{ row['id'] }}</td>
+                    <td>{{ row['backup_file'] or '-' }}</td>
+                    <td>{{ row['restore_path'] }}</td>
+                    <td><span class="badge {{ row['status'] }}">{{ row['status'] }}</span></td>
+                    <td>{{ row['restored_at'] }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">No restores yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const ctx1 = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [
+                { label: 'Success', data: {{ chart_success | tojson }},
+                  borderColor: '#15803d', backgroundColor: 'rgba(21,128,61,0.1)', fill: true },
+                { label: 'Failed', data: {{ chart_failed | tojson }},
+                  borderColor: '#b91c1c', backgroundColor: 'rgba(185,28,28,0.1)', fill: true }
+            ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    const ctx2 = document.getElementById('storageChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Local (MB)', 'S3 (MB)'],
+            datasets: [{
+                label: 'Storage',
+                data: [{{ storage_used }}, {{ s3_size_mb }}],
+                backgroundColor: ['#2563eb', '#0891b2']
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+</script>
+</body>
+</html>

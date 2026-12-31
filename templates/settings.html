@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings - Smart Backup & DR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+        header { background: #1e3a8a; color: #fff; padding: 14px 24px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: 14px; }
+        .container { padding: 24px; max-width: 700px; margin: 0 auto; }
+        .card { background: #fff; padding: 24px; border-radius: 8px;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        h2 { margin-top: 0; color: #1f2937; font-size: 18px; }
+        label { display: block; margin: 12px 0 4px; font-size: 14px; color: #374151; }
+        input { width: 100%; padding: 8px; border: 1px solid #d1d5db;
+                border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+        button { margin-top: 14px; padding: 10px 18px; background: #2563eb;
+                 color: #fff; border: none; border-radius: 4px; cursor: pointer;
+                 font-size: 14px; }
+        button:hover { background: #1d4ed8; }
+        .flash { padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+        .flash.error { background: #fee2e2; color: #b91c1c; }
+        .flash.success { background: #dcfce7; color: #15803d; }
+    </style>
+</head>
+<body>
+<header>
+    <strong>Smart Backup & DR System</strong>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('backup_jobs') }}">Jobs</a>
+        <a href="{{ url_for('backup_history') }}">History</a>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="card">
+        <h2>Change Password</h2>
+        <form method="POST" action="{{ url_for('settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="current_password">Current Password</label>
+            <input type="password" id="current_password" name="current_password" required>
+
+            <label for="new_password">New Password</label>
+            <input type="password" id="new_password" name="new_password" minlength="8" required>
+
+            <label for="confirm_password">Confirm New Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+
+            <button type="submit">Change Password</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Change Security Question</h2>
+        <form method="POST" action="{{ url_for('settings_security') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="security_question">New Security Question</label>
+            <input type="text" id="security_question" name="security_question"
+                   placeholder="e.g. What is your pet's name?" required>
+
+            <label for="security_answer">New Answer</label>
+            <input type="text" id="security_answer" name="security_answer" required>
+
+            <label for="current_password">Current Password (confirm)</label>
+            <input type="password" id="current_password" name="current_password" required>
+
+            <button type="submit">Update Security Question</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>
