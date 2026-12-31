@@ -66,7 +66,7 @@ A complete **Backup & Disaster Recovery** web application built with **Flask**, 
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/SmartBackupDR.git
+git clone https://github.com/NaeemGull/SmartBackupDR.git
 cd SmartBackupDR
 
 # 2. Create .env file
@@ -85,7 +85,7 @@ Default login: admin / Admin@123 (change immediately after first login)
 
 
 # 1. Clone and enter
-git clone https://github.com/YOUR_USERNAME/SmartBackupDR.git
+git clone https://github.com/NaeemGull/SmartBackupDR.git
 cd SmartBackupDR
 
 # 2. Create virtual environment
@@ -215,7 +215,7 @@ This project is for educational purposes. Use at your own risk in production
 
 👨‍💻 Author
 Naeem Gull
-GitHub: @YOUR_USERNAME
+GitHub: git remote add origin https://github.com/NaeemGull/SmartBackupDR.git
 
 🙏 Acknowledgments
 Flask
